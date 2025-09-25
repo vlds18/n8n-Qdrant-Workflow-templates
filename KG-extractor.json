@@ -1,0 +1,805 @@
+{
+  "name": "KG-extractor",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1632,
+        -1120
+      ],
+      "id": "b35dbe76-da08-475f-b162-ae45274c6fba",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://en.wikipedia.org/w/api.php",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "action",
+              "value": "query"
+            },
+            {
+              "name": "list",
+              "value": "categorymembers"
+            },
+            {
+              "name": "cmtitle",
+              "value": "={{$json[\"category\"]}}"
+            },
+            {
+              "name": "cmlimit",
+              "value": "10"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1232,
+        -1120
+      ],
+      "id": "ef921035-459d-4338-9c24-2a988bf086e7",
+      "name": "Extract Wikipedia pages"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  // --- Core Medicine & Practice ---\n  { json: { category: \"Category:Medicine\" } },\n  { json: { category: \"Category:Medical specialties\" } },\n  { json: { category: \"Category:Healthcare occupations\" } },\n  { json: { category: \"Category:Medical education\" } },\n\n  // --- Diseases & Conditions ---\n  { json: { category: \"Category:Diseases\" } },\n  { json: { category: \"Category:Symptoms and signs\" } },\n  { json: { category: \"Category:Pathology\" } },\n  { json: { category: \"Category:Rare diseases\" } },\n  { json: { category: \"Category:Genetic disorders\" } },\n  { json: { category: \"Category:Infectious diseases\" } },\n  { json: { category: \"Category:Cancer\" } },\n  { json: { category: \"Category:Mental disorders\" } },\n  { json: { category: \"Category:Neurological disorders\" } },\n\n  // --- Drugs & Pharmacology ---\n  { json: { category: \"Category:Drugs\" } },\n  { json: { category: \"Category:Pharmacology\" } },\n  { json: { category: \"Category:Pharmacy\" } },\n  { json: { category: \"Category:Vaccines\" } },\n\n  // --- Treatments & Therapies ---\n  { json: { category: \"Category:Medical treatments\" } },\n  { json: { category: \"Category:Surgery\" } },\n  { json: { category: \"Category:Therapies\" } },\n  { json: { category: \"Category:Alternative medicine\" } },\n  { json: { category: \"Category:Rehabilitation medicine\" } },\n\n  // --- Anatomy & Physiology ---\n  { json: { category: \"Category:Human anatomy\" } },\n  { json: { category: \"Category:Physiology\" } },\n  { json: { category: \"Category:Neuroscience\" } },\n  { json: { category: \"Category:Cardiovascular system\" } },\n  { json: { category: \"Category:Endocrinology\" } },\n  { json: { category: \"Category:Reproductive system\" } },\n\n  // --- Biomedical Sciences ---\n  { json: { category: \"Category:Genetics\" } },\n  { json: { category: \"Category:Biotechnology\" } },\n  { json: { category: \"Category:Immunology\" } },\n  { json: { category: \"Category:Virology\" } },\n  { json: { category: \"Category:Microbiology\" } },\n  { json: { category: \"Category:Biochemistry\" } },\n\n  // --- Public & Global Health ---\n  { json: { category: \"Category:Public health\" } },\n  { json: { category: \"Category:Epidemiology\" } },\n  { json: { category: \"Category:Preventive medicine\" } },\n  { json: { category: \"Category:Global health\" } },\n  { json: { category: \"Category:Environmental health\" } },\n  { json: { category: \"Category:Occupational safety and health\" } },\n\n  // --- Medical Technology & Systems ---\n  { json: { category: \"Category:Medical equipment\" } },\n  { json: { category: \"Category:Health informatics\" } },\n  { json: { category: \"Category:Telemedicine\" } },\n  { json: { category: \"Category:Radiology\" } },\n  { json: { category: \"Category:Diagnostic imaging\" } },\n\n  // --- Ethics & History ---\n  { json: { category: \"Category:Medical ethics\" } },\n  { json: { category: \"Category:History of medicine\" } },\n  { json: { category: \"Category:Medical literature\" } }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1424,
+        -1120
+      ],
+      "id": "631478c2-30c2-459e-96fd-11beed7e9ef9",
+      "name": "Define categories of articles"
+    },
+    {
+      "parameters": {
+        "url": "https://en.wikipedia.org/w/api.php",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "action",
+              "value": "query"
+            },
+            {
+              "name": "prop",
+              "value": "extracts"
+            },
+            {
+              "name": "explaintext",
+              "value": "1"
+            },
+            {
+              "name": "titles",
+              "value": "={{ $json.query.categorymembers[0].title }}"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1040,
+        -1120
+      ],
+      "id": "6fdd4606-3db1-4714-a072-c9eab7044ee5",
+      "name": "Extract page content"
+    },
+    {
+      "parameters": {
+        "model": "mistral-medium",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -656,
+        -928
+      ],
+      "id": "95a7cc8f-b471-4d76-a777-2ad45fab883f",
+      "name": "Mistral Cloud Chat Model",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "qeFhEHTo8lpsF0D1",
+          "name": "Mistral Cloud account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  let raw = item.json.text || \"\";\n  \n  // Strip markdown code fences if present\n  raw = raw.replace(/```json|```/g, \"\").trim();\n\n  let triplets = [];\n  try {\n    triplets = JSON.parse(raw);\n  } catch (e) {\n    triplets = [];\n  }\n\n  return {\n    json: {\n      pageid: $('Chunk the text').first().json.pageid,\n      url: $('Chunk the text').first().json.url,\n      chunk: $('Chunk the text').first().json.chunk,\n      triplets\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        -1120
+      ],
+      "id": "08edf944-2fb5-4e8c-a974-d84f3c0e44b4",
+      "name": "Format extracted triplets"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Collect all chunks from all items\nlet allChunks = items.flatMap(item => {\n  const pages = item.json.query?.pages || {};\n  const page = Object.values(pages)[0];\n\n  if (!page) return [];\n\n  const pageid = page.pageid;\n  const title = page.title;\n  const text = page.extract || \"\";\n\n  const cleaned = text\n    .replace(/\\s+/g, \" \")\n    .replace(/\\[(citation needed|[0-9]+)\\]/gi, \"\");\n\n  const chunks = cleaned.match(/.{1,1000}(\\s|$)/g) || [];\n\n  return chunks.map((chunk, i) => ({\n    json: {\n      pageid,\n      title,\n      chunk,\n      chunkIndex: i,\n      url: `https://en.wikipedia.org/?curid=${pageid}`\n    }\n  }));\n});\n\n// For now: keep only first 10 chunks total\nreturn allChunks.slice(0, 100 );\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -864,
+        -1120
+      ],
+      "id": "19e5b6b3-6562-4835-a301-e494bfb580eb",
+      "name": "Chunk the text"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "knowledgegraph",
+          "mode": "list",
+          "cachedResultName": "knowledgegraph"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        16,
+        -1120
+      ],
+      "id": "dd892294-1474-4d7b-aab9-328cbd93c065",
+      "name": "Qdrant Vector Store",
+      "credentials": {
+        "qdrantApi": {
+          "id": "HsQNIkgbSU3ptRvt",
+          "name": "Vaibhava - Qdrant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json[\"chunk\"] }}\n",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "triplets",
+                "value": "={{ $json[\"payload\"][\"triplets\"] }}"
+              },
+              {
+                "name": "url",
+                "value": "={{ $json[\"payload\"][\"url\"] }}"
+              },
+              {
+                "name": "pageid",
+                "value": "={{ $json[\"payload\"][\"pageid\"] }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        192,
+        -832
+      ],
+      "id": "b93f6e86-bd20-459f-a56c-837307037fc1",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -848
+      ],
+      "id": "23ec756a-b1db-4f9f-b446-3a3f488f0a5a",
+      "name": "Embeddings Mistral Cloud",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "qeFhEHTo8lpsF0D1",
+          "name": "Mistral Cloud account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a medical QA assistant. \nUse the following evidence (text + triplets) to answer the question.\nAlways ground your reasoning in the triplets. \nIf text and triplets conflict, prefer triplets.\n\nQuestion: {{$json.question}}\n\nEvidence:\n{{JSON.stringify($json.evidence)}}\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -384,
+        -624
+      ],
+      "id": "cc99b448-1abf-4d21-8c84-6f4f9cab0005",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1904,
+        -624
+      ],
+      "id": "252bdc61-8689-4457-aff5-50d92de45369",
+      "name": "When chat message received",
+      "webhookId": "054d1f6f-d274-4c6e-b215-0f036e2af3ed"
+    },
+    {
+      "parameters": {
+        "collectionName": "triplets",
+        "databaseName": "medicine_kg",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryMongoDbChat",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        -384
+      ],
+      "id": "78cbb19d-024f-4d8a-81c7-b835d293b224",
+      "name": "MongoDB Chat Memory",
+      "credentials": {
+        "mongoDb": {
+          "id": "WLaH7tpPVNccILp7",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f2681023-ae1c-4825-bb52-d69eadd12fd0",
+              "name": "payload.triplets",
+              "value": "={{ $json.triplets }}",
+              "type": "string"
+            },
+            {
+              "id": "77f762d8-6053-49de-925d-9125fedf6793",
+              "name": "chunk",
+              "value": "={{ $json.chunk }}",
+              "type": "string"
+            },
+            {
+              "id": "5d60138f-08ae-40a5-9dfe-9dd7b8f10374",
+              "name": "payload.url",
+              "value": "={{ $json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "f35e4c3b-2d04-42ac-a079-1a206136167a",
+              "name": "payload.pageid",
+              "value": "={{ $json.pageid }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -176,
+        -1120
+      ],
+      "id": "aadbc416-6c2f-43ad-9556-3da34ebae6f7",
+      "name": "Set Payload and chunk"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are an expert biomedical knowledge extraction assistant.  Your task is to read chunks of text about medical topics (diseases, drugs, treatments, anatomy, physiology, etc.)  and extract knowledge in the form of (subject, relation, object) triplets.  - Subjects and objects should be short, canonical phrases (no long sentences). - Relations should be verbs or phrases that clearly express the connection. - Ignore irrelevant or vague statements.  - Keep triplets factual and based only on the provided text. - Use consistent naming (e.g., \"Diabetes mellitus\" not \"diabetes\"). - If multiple triplets exist in the text, extract all of them. - Do not invent information not in the text. Output strictly in JSON format."
+            },
+            {
+              "type": "HumanMessagePromptTemplate",
+              "message": "=Extract all factual triplets (subject–relation–object) from the following text chunk.\n\nChunk:\n\"\"\"\n{{$json[\"chunk\"]}}\n\"\"\"\n\nGuidelines:\n- Output strictly in JSON array format:\n[\n  {\"subject\": \"...\", \"relation\": \"...\", \"object\": \"...\"},\n  {\"subject\": \"...\", \"relation\": \"...\", \"object\": \"...\"}\n]\n\n- Subjects and objects must be **explicit entity mentions** (not vague pronouns like \"it\" or \"they\").\n- Relations must be **clear and factual verbs/phrases** (e.g., \"causes\", \"is a type of\", \"treats\", \"associated with\").\n\nEntity Types to Capture:\n- **Medical entities**: diseases, symptoms, treatments, drugs, medical procedures, diagnostic methods, anatomical structures.\n- **Scientific entities**: concepts, technologies, fields of study, theories.\n- **General entities**: organizations, people, historical terms, instruments, places.\n- **Events or processes**: e.g., \"healing\", \"infection\", \"cell division\".\n\nRelation Types to Capture:\n- **Taxonomic / definitional**: \"is a type of\", \"is defined as\", \"is also called\".\n- **Causal**: \"causes\", \"results in\", \"leads to\".\n- **Therapeutic / diagnostic**: \"treats\", \"used for\", \"diagnoses\", \"prevents\".\n- **Compositional / structural**: \"consists of\", \"part of\", \"composed of\".\n- **Associative / correlative**: \"associated with\", \"related to\".\n- **Functional**: \"enables\", \"allows\", \"mediates\".\n\nAdditional Instructions:\n- Normalize entities (capitalize proper nouns, expand abbreviations if clear from context).\n- Do not include redundant or overlapping triplets.\n- If no clear triplets can be extracted, return an empty array `[]`.\n"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -640,
+        -1120
+      ],
+      "id": "ebd8b1e1-31ae-41f8-9514-e153e234ce22",
+      "name": "LLM to extract KG triplets"
+    },
+    {
+      "parameters": {
+        "model": "mistral-medium",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        -384
+      ],
+      "id": "90a29ec7-cb82-468c-baa3-6b695bdd148f",
+      "name": "Mistral Cloud Chat Model - Retrieval",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "qeFhEHTo8lpsF0D1",
+          "name": "Mistral Cloud account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "knowledgegraph",
+          "mode": "list",
+          "cachedResultName": "knowledgegraph"
+        },
+        "prompt": "={{ $('When chat message received').item.json.chatInput }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        -1360,
+        -624
+      ],
+      "id": "889ca3e9-c37c-43a4-aac9-70cd61e7d139",
+      "name": "Qdrant Vector Store1",
+      "credentials": {
+        "qdrantApi": {
+          "id": "HsQNIkgbSU3ptRvt",
+          "name": "Vaibhava - Qdrant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -1360,
+        -384
+      ],
+      "id": "8cd5fd77-28b9-49de-980d-116d123eddb3",
+      "name": "Mistral Embeddings - Retrieval",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "qeFhEHTo8lpsF0D1",
+          "name": "Mistral Cloud account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Extract the question into subject–relation–object triplets. \nNo other text or explanation needed. \n\nFormat:\n[\n  {\"subject\": \"...\", \"relation\": \"...\", \"object\": \"...\"}\n]\n{{ $json.chatInput }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -1712,
+        -624
+      ],
+      "id": "d333df53-ffb5-447c-beee-6d4f3ffeac35",
+      "name": "Extract Query triplet - LLM",
+      "credentials": {
+        "openAiApi": {
+          "id": "JpQRzzUUotpkgcBj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const doc = item.json.document;\n  const docTriplets = JSON.parse(doc.metadata.triplets || \"[]\");\n\n  let coverage = 0;\n  queryTriplets = $('Extract Query triplet - LLM').first().json.message.content;\n  for (const q of queryTriplets) {\n    for (const t of docTriplets) {\n      if (\n        (t.subject || \"\").toLowerCase().includes((q.subject || \"\").toLowerCase()) &&\n        (t.relation || \"\").toLowerCase().includes((q.relation || \"\").toLowerCase())\n      ) {\n        coverage += 1;\n      }\n    }\n  }\n\n  const maxCoverage = queryTriplets.length > 0 ? queryTriplets.length : 1;\n  const normalizedCoverage = coverage / maxCoverage;\n\n  const finalScore = 0.7 * (item.json.score || 0) + 0.3 * normalizedCoverage;\n\n  return {\n    json: {\n      pageContent: doc.pageContent,\n      triplets: docTriplets,\n      source: doc.metadata.url,\n      qdrantScore: item.json.score,\n      coverageScore: normalizedCoverage,\n      finalScore\n    }\n  };\n}).sort((a, b) => b.json.finalScore - a.json.finalScore);\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1024,
+        -624
+      ],
+      "id": "f3ad2b4b-2585-4afe-8c3a-9af3a0789468",
+      "name": "Compute triplet coverage"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all items from previous node (Compute Triplet Coverage)\nconst docs = items.map(item => item.json);\n\n// Sort by finalScore (descending)\ndocs.sort((a, b) => b.finalScore - a.finalScore);\n\n// Keep only top 3 (or change number as needed)\nconst topK = docs.slice(0, 3);\n\n// Return as n8n items\nreturn topK.map(d => ({ json: d }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -800,
+        -624
+      ],
+      "id": "4a31ed5c-66a5-40f0-9b0a-154c9d48c4c4",
+      "name": "Re-rank using triplet coverage"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Collect top-k reranked docs from previous Sort node\nconst evidence = items.map(item => {\n  const d = item.json;\n  return {\n    triplets: d.triplets,\n    score: d.finalScore,\n  };\n});\n\n// Wrap evidence + original question\nreturn [\n  {\n    json: {\n      question: $('When chat message received').first().json.chatInput || \"Unknown question\",\n      evidence: evidence\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -576,
+        -624
+      ],
+      "id": "09458b50-4e73-4862-a195-38135f84c8c2",
+      "name": "Build evidence"
+    },
+    {
+      "parameters": {
+        "resource": "point",
+        "operation": "countPoints",
+        "collectionName": {
+          "__rl": true,
+          "value": "knowledgegraph",
+          "mode": "list",
+          "cachedResultName": "knowledgegraph"
+        },
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-qdrant.qdrant",
+      "typeVersion": 1,
+      "position": [
+        -1984,
+        -1024
+      ],
+      "id": "d3f5c142-7069-44e8-809f-8b12f6ca43df",
+      "name": "Count Points",
+      "credentials": {
+        "qdrantRestApi": {
+          "id": "rQylBUqCeT6MLqR4",
+          "name": "Vaibhava - Qdrant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "**To check if the embeddings are inserted correctly !**",
+        "height": 320,
+        "width": 288,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2064,
+        -1136
+      ],
+      "typeVersion": 1,
+      "id": "e04021d9-c21d-4e91-a5d7-b57fddad42ad",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "**This workflow processes predefined categories of Wikipedia pages and converts them into a structured knowledge format. Each page is parsed into text chunks, and factual triplets (subject–relation–object) are extracted to represent knowledge graph edges. For retrieval, embeddings of each chunk are generated and stored in Qdrant. The extracted triplets and the source page URL are attached as metadata in Qdrant, so that later queries can return both the relevant text and its structured knowledge representation.**",
+        "height": 496,
+        "width": 2032,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1696,
+        -1200
+      ],
+      "typeVersion": 1,
+      "id": "aa78a707-1629-41be-acdf-827c4cf1837b",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "**This workflow takes a user query, extracts it into a triplet form for structured reasoning, and retrieves relevant chunks from Qdrant (with associated triplets in metadata). Each retrieved chunk is evaluated for triplet coverage, re-ranked based on semantic similarity and factual alignment, and then combined into structured evidence. Finally, the AI Agent uses this evidence (text + triplets) to generate a grounded medical answer, while MongoDB maintains chat memory for continuity.**",
+        "height": 480,
+        "width": 2080,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2048,
+        -688
+      ],
+      "typeVersion": 1,
+      "id": "0f3a203a-bd4a-4deb-b666-5208bc6a2849",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Define categories of articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Define categories of articles": {
+      "main": [
+        [
+          {
+            "node": "Extract Wikipedia pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Wikipedia pages": {
+      "main": [
+        [
+          {
+            "node": "Extract page content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract page content": {
+      "main": [
+        [
+          {
+            "node": "Chunk the text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mistral Cloud Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "LLM to extract KG triplets",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format extracted triplets": {
+      "main": [
+        [
+          {
+            "node": "Set Payload and chunk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk the text": {
+      "main": [
+        [
+          {
+            "node": "LLM to extract KG triplets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant Vector Store": {
+      "main": [
+        []
+      ]
+    },
+    "Embeddings Mistral Cloud": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Extract Query triplet - LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MongoDB Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Payload and chunk": {
+      "main": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM to extract KG triplets": {
+      "main": [
+        [
+          {
+            "node": "Format extracted triplets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mistral Cloud Chat Model - Retrieval": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        []
+      ]
+    },
+    "Mistral Embeddings - Retrieval": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant Vector Store1": {
+      "main": [
+        [
+          {
+            "node": "Compute triplet coverage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Query triplet - LLM": {
+      "main": [
+        [
+          {
+            "node": "Qdrant Vector Store1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute triplet coverage": {
+      "main": [
+        [
+          {
+            "node": "Re-rank using triplet coverage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re-rank using triplet coverage": {
+      "main": [
+        [
+          {
+            "node": "Build evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build evidence": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c5a197cc-7be6-402d-a08c-6d6be031a757",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d5069a060fbcd41f9070b4a835ec0330dfb9b9d2e458ec12bde07d75d5358bdb"
+  },
+  "id": "itD6H4t5QkBvuQgl",
+  "tags": []
+}

@@ -1,0 +1,657 @@
+{
+  "name": "Image generator + Retriever",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "image",
+        "prompt": "=You are a prompt engineer for DALL·E 3.\nTake the following raw input from the user: \"{{ $json.chatInput }}\"\nTransform it into a vivid, detailed, and descriptive prompt suitable for image generation.\nAlways preserve the core idea of the raw input but enrich it with details about environment, style, perspective, lighting, and mood.\nDo not output labels or meta-instructions—only the final descriptive prompt.\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -784,
+        112
+      ],
+      "id": "296cea15-7043-4e7e-9442-e9faf115d404",
+      "name": "Generate an image",
+      "alwaysOutputData": true,
+      "credentials": {
+        "openAiApi": {
+          "id": "JpQRzzUUotpkgcBj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "binaryPropertyName": "=data",
+        "destinationKey": "data_base64",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        240,
+        112
+      ],
+      "id": "0e0f497e-3d01-42c6-b896-5d61ab873375",
+      "name": "Convert Image to base64 string"
+    },
+    {
+      "parameters": {
+        "options": {
+          "allowFileUploads": false,
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -944,
+        112
+      ],
+      "id": "b8d34b63-a927-4d1f-9995-e8b12cd8832f",
+      "name": "When chat message received",
+      "webhookId": "9c532320-fe1b-487a-a563-8124fc9724a8"
+    },
+    {
+      "parameters": {
+        "operation": "createCollection",
+        "collectionName": "images",
+        "vectors": "={\n  \"vectors\": {\n    \"size\": 1536,\n    \"distance\": \"Cosine\"\n  }\n}\n",
+        "shardNumber": {},
+        "replicationFactor": {},
+        "writeConsistencyFactor": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-qdrant.qdrant",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        -96
+      ],
+      "id": "76223924-422a-4a6f-9ee2-1bcf6c1d9c0e",
+      "name": "Create Collection",
+      "credentials": {
+        "qdrantRestApi": {
+          "id": "rQylBUqCeT6MLqR4",
+          "name": "Vaibhava - Qdrant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "deleteCollection",
+        "collectionName": {
+          "__rl": true,
+          "value": "images",
+          "mode": "list",
+          "cachedResultName": "images"
+        },
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-qdrant.qdrant",
+      "typeVersion": 1,
+      "position": [
+        208,
+        -96
+      ],
+      "id": "fd858895-9e89-4d30-8e64-88972b9b6cc2",
+      "name": "Delete Collection",
+      "credentials": {
+        "qdrantRestApi": {
+          "id": "rQylBUqCeT6MLqR4",
+          "name": "Vaibhava - Qdrant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "point",
+        "operation": "countPoints",
+        "collectionName": {
+          "__rl": true,
+          "value": "images",
+          "mode": "list",
+          "cachedResultName": "images"
+        },
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-qdrant.qdrant",
+      "typeVersion": 1,
+      "position": [
+        1264,
+        112
+      ],
+      "id": "3e20f33d-0e34-474b-9dfa-74274ebe21d5",
+      "name": "Count Points",
+      "credentials": {
+        "qdrantRestApi": {
+          "id": "rQylBUqCeT6MLqR4",
+          "name": "Vaibhava - Qdrant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "points",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        864,
+        112
+      ],
+      "id": "9be3a476-1edd-46a8-b223-9d67bd87a5a9",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "resource": "point",
+        "operation": "upsertPoints",
+        "collectionName": {
+          "__rl": true,
+          "value": "images",
+          "mode": "list",
+          "cachedResultName": "images"
+        },
+        "points": "={{\n$json.points.map(item => ({\n  id: item.id,\n  vector: {\n    vectors: item.vector   \n  },\n  payload: {\n    width: item.payload.width,\n    height: item.payload.height,\n    bit_depth: item.payload.bit_depth,\n    url: item.payload.url\n  }\n})).toJsonString()\n}}\n",
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-qdrant.qdrant",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        112
+      ],
+      "id": "51048d01-7c65-4684-bdfe-cd5115903d9c",
+      "name": "Upsert Points",
+      "credentials": {
+        "qdrantRestApi": {
+          "id": "rQylBUqCeT6MLqR4",
+          "name": "Vaibhava - Qdrant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "operation": "queryPoints",
+        "collectionName": {
+          "__rl": true,
+          "value": "images",
+          "mode": "list",
+          "cachedResultName": "images"
+        },
+        "query": "={{ $('Aggregate').item.json.points[0].vector }}",
+        "scoreThreshold": null,
+        "limit": 5,
+        "withVector": true,
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-qdrant.qdrant",
+      "typeVersion": 1,
+      "position": [
+        -944,
+        352
+      ],
+      "id": "6fbb6ce7-9052-43b4-931a-c31bbf0ba48e",
+      "name": "Query Points",
+      "credentials": {
+        "qdrantRestApi": {
+          "id": "rQylBUqCeT6MLqR4",
+          "name": "Vaibhava - Qdrant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "**To Delete a Qdrant Collection**",
+        "height": 208,
+        "width": 256
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        144,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "4adc8dfc-0c15-448d-baba-63e39916543f",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "**To Create a Qdrant Collection**",
+        "height": 208,
+        "width": 256
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -224,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "e8a5bbe7-e22a-43f9-a5cc-1a5db7d5cffd",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "**To verify if the new image embedding is correctly added to the Qdrant Collection**",
+        "height": 240,
+        "width": 288
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1216,
+        32
+      ],
+      "typeVersion": 1,
+      "id": "5dea6840-6e26-4e4d-a0ef-2a9e50bf2e2b",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ad6c2227-ef08-4b5d-8f73-243634060724",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "0f3de0d0-b4c1-4b24-83c8-aadc0c757630",
+              "name": "vector",
+              "value": "={{ $json.embeddings.float[0] }}",
+              "type": "array"
+            },
+            {
+              "id": "f30166b0-a91c-4331-aafc-b07a0cf681ac",
+              "name": "payload.width",
+              "value": "={{ $json.images[0].width }}",
+              "type": "number"
+            },
+            {
+              "id": "36ef058f-9e1a-4a4d-968a-b1fd9839b2c7",
+              "name": "payload.height",
+              "value": "={{ $json.images[0].height }}",
+              "type": "number"
+            },
+            {
+              "id": "62372dde-8726-4648-81a1-c30923673944",
+              "name": "payload.bit_depth",
+              "value": "={{ $json.images[0].bit_depth }}",
+              "type": "number"
+            },
+            {
+              "id": "4a24a310-487c-4096-a1a7-b8af32990376",
+              "name": "payload.url",
+              "value": "={{ $('Set Image URL').item.json.payload.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        112
+      ],
+      "id": "8ef3bd32-1dcb-4d7b-ab78-0d47c8d4d533",
+      "name": "Set Embeddings + Payload"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.cohere.com/v2/embed",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "cohereApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"model\": \"embed-v4.0\",\n    \"input_type\": \"images\",\n    \"embedding_types\": [\"float\"],\n    \"images\": [\"data:image/png;base64,{{ $json.data_base64 }}\"]\n  }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        112
+      ],
+      "id": "c26583d7-26f6-4a2b-b7fa-64a73fb3b717",
+      "name": "Generate Cohere Image Embeddings",
+      "credentials": {
+        "qdrantRestApi": {
+          "id": "rQylBUqCeT6MLqR4",
+          "name": "Vaibhava - Qdrant"
+        },
+        "huggingFaceApi": {
+          "id": "AYslHZRrcOsZMDCF",
+          "name": "HuggingFaceApi account"
+        },
+        "cohereApi": {
+          "id": "7Y6T6rDjzjX2xexz",
+          "name": "CohereApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "=Image_generator_{{[$now]}}.png",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1RIFRUNCoVbK5NmPvfGhOPolTKZUO2dRz",
+          "mode": "list",
+          "cachedResultName": "Image-generation-n8n",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1RIFRUNCoVbK5NmPvfGhOPolTKZUO2dRz"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -384,
+        112
+      ],
+      "id": "8359bbd4-95fb-4940-b98f-b19d452461ce",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "2sabluI8W7n6ClAM",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "15dd4f29-8bff-4d70-b165-48c3a07ec1c9",
+              "name": "payload.url",
+              "value": "={{ $json.webViewLink }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -192,
+        112
+      ],
+      "id": "66c06d7b-1e07-43ee-9d30-0241cf93ebe2",
+      "name": "Set Image URL"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "temp.png",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        112
+      ],
+      "id": "6fa61bca-e767-407e-b56a-694958de197e",
+      "name": "Temporarily save image"
+    },
+    {
+      "parameters": {
+        "fileSelector": "temp.png",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        16,
+        112
+      ],
+      "id": "bc2f697b-643c-4389-bc26-dddc8d811f0c",
+      "name": "Extract temporarily saved image"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\nconst points = items[0].json.result.points || [];\n\nfor (const point of points) {\n  if (point.payload && point.payload.url) {\n    results.push({\n      json: {\n        id: point.id,\n        url: point.payload.url,\n        score: point.score\n      }\n    });\n  }\n}\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -784,
+        352
+      ],
+      "id": "820bc4ad-de18-4ab4-b28c-ceade9eccc83",
+      "name": "Extract URLs of all related images"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.url }}",
+          "mode": "url"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -576,
+        352
+      ],
+      "id": "3d211ecc-0b0f-4eef-858a-dfab37b35549",
+      "name": "Download the related images",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "2sabluI8W7n6ClAM",
+          "name": "Google Drive account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Generate an image": {
+      "main": [
+        [
+          {
+            "node": "Temporarily save image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Image to base64 string": {
+      "main": [
+        [
+          {
+            "node": "Generate Cohere Image Embeddings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Generate an image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Upsert Points",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count Points": {
+      "main": [
+        [
+          {
+            "node": "Query Points",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Collection": {
+      "main": [
+        []
+      ]
+    },
+    "Upsert Points": {
+      "main": [
+        [
+          {
+            "node": "Count Points",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Embeddings + Payload": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Cohere Image Embeddings": {
+      "main": [
+        [
+          {
+            "node": "Set Embeddings + Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Points": {
+      "main": [
+        [
+          {
+            "node": "Extract URLs of all related images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Set Image URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Image URL": {
+      "main": [
+        [
+          {
+            "node": "Extract temporarily saved image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Temporarily save image": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract temporarily saved image": {
+      "main": [
+        [
+          {
+            "node": "Convert Image to base64 string",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract URLs of all related images": {
+      "main": [
+        [
+          {
+            "node": "Download the related images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download the related images": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "0f93911d-5780-4e7c-ad42-985a0f070001",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d5069a060fbcd41f9070b4a835ec0330dfb9b9d2e458ec12bde07d75d5358bdb"
+  },
+  "id": "C27LeNUILbRz2cDO",
+  "tags": []
+}

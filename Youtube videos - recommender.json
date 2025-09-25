@@ -1,0 +1,1033 @@
+{
+  "name": "Youtube videos - recommender",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "playlist",
+        "limit": 50,
+        "filters": {
+          "channelId": "UCIVEJFCkkGRMeoljr2QtYHQ"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -1872,
+        -304
+      ],
+      "id": "bb4ac15f-555b-469a-b0f7-42f35c26b428",
+      "name": "Get playlists from a Channel",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "bYONncew68vGFrce",
+          "name": "YouTube account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "videos",
+          "mode": "list",
+          "cachedResultName": "videos"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        -576,
+        512
+      ],
+      "id": "a62e0906-7461-4568-855b-4093dad2e8f5",
+      "name": "Qdrant Vector Store",
+      "credentials": {
+        "qdrantApi": {
+          "id": "gELragGcgRaExbGF",
+          "name": "QdrantApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "=Video title: {{ $json.data.title }}\n\nVideo Description: {{ $json.data.description }}\n\nVideo analysis by AI: {{ $json.analysis_summary }}\n",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "publishedAt",
+                "value": "={{ $json.data.publishedAt }}"
+              },
+              {
+                "name": "channelID",
+                "value": "={{ $json.data.channelID }}"
+              },
+              {
+                "name": "playlistID",
+                "value": "={{ $json.data.playlistID }}"
+              },
+              {
+                "name": "url",
+                "value": "={{ $json.data.url }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        -512,
+        720
+      ],
+      "id": "be3dbd1c-b2cf-460a-87ee-3f44bc2c3b48",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "model": "qwen2:7b"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        -656,
+        672
+      ],
+      "id": "ef292c63-952f-4bac-a882-b0536092ea4b",
+      "name": "Embeddings Ollama - Qwen2:7b",
+      "credentials": {
+        "ollamaApi": {
+          "id": "wALd9n4qBFeX1DNo",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -2080,
+        -304
+      ],
+      "id": "d6c850d2-15ff-476b-8db4-88d3f2357fd3",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "chunkSize": 3000,
+        "chunkOverlap": 200
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterTokenSplitter",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        896
+      ],
+      "id": "1818c27c-5333-40a2-af70-b7aaf6531db3",
+      "name": "Token Splitter"
+    },
+    {
+      "parameters": {
+        "resource": "playlistItem",
+        "operation": "getAll",
+        "playlistId": "={{ $json.id }}",
+        "limit": 1,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -1632,
+        -304
+      ],
+      "id": "23b52109-a67c-4484-9418-aa959765260c",
+      "name": "Get many playlist items",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "bYONncew68vGFrce",
+          "name": "YouTube account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -768,
+        -304
+      ],
+      "id": "2bf94149-34e8-4dee-845a-111dc7f8192b",
+      "name": "Wait",
+      "webhookId": "33680651-fb26-4cdb-91dc-8a5d394a3e20"
+    },
+    {
+      "parameters": {
+        "url": "=https://youtube-audio-and-video-downloader.p.rapidapi.com/youtube?url={{ $('Wrap video metadata as JSON').item.json.url }}&type=video\n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-host",
+              "value": "youtube-audio-and-video-downloader.p.rapidapi.com"
+            },
+            {
+              "name": "x-rapidapi-key",
+              "value": "f8f49555f1msh437f4a0588ef443p1e4b84jsn80a5d81f8235"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -592,
+        -304
+      ],
+      "id": "47708eb5-ea09-4911-90a8-8199b61e83cf",
+      "name": "Download videos - RapidAPI",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.downloadUrl }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -384,
+        -304
+      ],
+      "id": "826067de-0856-48ec-a140-696c094ce382",
+      "name": "MP4 video extraction",
+      "retryOnFail": true,
+      "alwaysOutputData": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-pro-preview-03-25",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-pro-preview-03-25"
+        },
+        "text": "You are an expert video analyst. Watch the video carefully and provide:\n1. A concise summary of what is happening overall.\n2. A breakdown of major scenes or segments with timestamps (approximate).\n3. Description of people, objects, and environment.\n4. Emotions, actions, and any notable activities.\n5. Potential themes or context (e.g., comedy, educational, dramatic).\n6. Key highlights or unique moments worth noting.\n7. If dialogue is visible, summarize what’s being said.\nFormat the output in structured JSON with fields: summary, scenes, people_objects, emotions, themes, highlights, dialogue.\n",
+        "videoUrls": "=https://drive.google.com/uc?export=download&id={{ $json.id }}",
+        "simplify": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -1280,
+        352
+      ],
+      "id": "88566ef4-2499-42b0-a323-8d7e16a5aebf",
+      "name": "Analyze video",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jdtB8mKyeiAJxHf3",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "name": "={{ $json.title + \"-\" + $now.format(\"YYYYMMDD-HHmmss\") + \".mp4\" }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1y4MrxupNM16rEkWzLEB98lJW5rPGZmXv",
+          "mode": "list",
+          "cachedResultName": "videos-youtube-n8n",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1y4MrxupNM16rEkWzLEB98lJW5rPGZmXv"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -160,
+        -304
+      ],
+      "id": "874efcac-e748-42c8-9f38-892b7ccb5010",
+      "name": "Upload videos to Drive",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "QeaEPd97VlqpKmo1",
+          "name": "Google Drive account 2"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1y4MrxupNM16rEkWzLEB98lJW5rPGZmXv",
+            "mode": "list",
+            "cachedResultName": "videos-youtube-n8n",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1y4MrxupNM16rEkWzLEB98lJW5rPGZmXv"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -1504,
+        352
+      ],
+      "id": "a55d562c-7a67-4caa-b6ad-ee1c061c76dc",
+      "name": "Search files and folders",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "QeaEPd97VlqpKmo1",
+          "name": "Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Get many playlist items').item.json.snippet.title }}.json",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1QOYKSCgGA9E8qGfFj9stbFvXKBwihlfJ",
+          "mode": "list",
+          "cachedResultName": "videos-n8n-metadata",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1QOYKSCgGA9E8qGfFj9stbFvXKBwihlfJ"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -960,
+        -304
+      ],
+      "id": "d70bf160-e618-49fc-8e55-7355f582fd66",
+      "name": "Upload video metadata to Drive",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "QeaEPd97VlqpKmo1",
+          "name": "Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const metadata = {\n  title: $json.title,\n  description: $json.description,\n  publishedAt: $json.publishedAt,\n  channelID: $json.channelID,\n  playlistID: $json.playlistID,\n  url: $json.url,\n};\n\n// Return JSON + Binary for uploading\nreturn {\n  json: metadata,\n  binary: {\n    data: {\n      data: Buffer.from(JSON.stringify(metadata, null, 2)).toString('base64'),\n      mimeType: 'application/json',\n      fileName: ($json.title || 'video') + '.json',\n    },\n  },\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1184,
+        -304
+      ],
+      "id": "b7a8751b-74a2-4b26-ad63-3ffaed143b97",
+      "name": "Wrap video metadata as JSON"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b71d8edf-88cb-468f-b9b5-66111255338a",
+              "name": "title",
+              "value": "={{ $json.snippet.title }}",
+              "type": "string"
+            },
+            {
+              "id": "650fce52-d340-40b6-b365-8ed2dd188aa4",
+              "name": "publishedAt",
+              "value": "={{ $json.snippet.publishedAt }}",
+              "type": "string"
+            },
+            {
+              "id": "1734ef29-d969-450b-bc4b-e322fe71849f",
+              "name": "channelID",
+              "value": "={{ $json.snippet.channelId }}",
+              "type": "string"
+            },
+            {
+              "id": "f1adfe2a-4de9-498c-b073-aca9ba2674c9",
+              "name": "playlistID",
+              "value": "={{ $json.snippet.playlistId }}",
+              "type": "string"
+            },
+            {
+              "id": "4f7089e2-39b3-41ed-a8ba-6e785b5814bf",
+              "name": "url",
+              "value": "=https://www.youtube.com/watch?v={{ $json.contentDetails.videoId }}",
+              "type": "string"
+            },
+            {
+              "id": "76926da9-ffc5-4c0a-b68a-353979b13cfe",
+              "name": "description",
+              "value": "={{ $json.snippet.description }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1408,
+        -304
+      ],
+      "id": "1216677a-0d3f-49e3-9f24-29079cd41e8b",
+      "name": "Set Video metadata"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "qdrant-upsert",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1872,
+        448
+      ],
+      "id": "9c645ab7-3fb2-4e50-8d8f-377120b4d7ee",
+      "name": "Webhook",
+      "webhookId": "ba350d0f-b1c9-464d-a444-aac0acf41131"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1QOYKSCgGA9E8qGfFj9stbFvXKBwihlfJ",
+            "mode": "list",
+            "cachedResultName": "videos-n8n-metadata",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1QOYKSCgGA9E8qGfFj9stbFvXKBwihlfJ"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -1504,
+        640
+      ],
+      "id": "65443b1a-1f92-4b71-917d-a3fc7aec1270",
+      "name": "Get video metadata folder",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "QeaEPd97VlqpKmo1",
+          "name": "Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -1296,
+        640
+      ],
+      "id": "33e0022a-52f8-442c-af37-98695b1b6ac8",
+      "name": "Download metadata files",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "QeaEPd97VlqpKmo1",
+          "name": "Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -1024,
+        640
+      ],
+      "id": "3e6a5186-87ab-4f20-bf3c-15d06463f29e",
+      "name": "Convert binary metadata file to JSON"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -784,
+        512
+      ],
+      "id": "a4e5bcba-04d1-49d6-8429-6a0eb88ab746",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e246a40b-e8dd-41df-a6ff-0a96bae8583c",
+              "name": "analysis_summary",
+              "value": "={{ \n  (JSON.parse($json.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim()).summary) \n  + \"\\n\\n\" + \n  (JSON.parse($json.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim()).dialogue.summary) \n}}\n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1024,
+        352
+      ],
+      "id": "427e1637-321e-48a4-b6a1-1466049916a5",
+      "name": "Save video analysis"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        464,
+        80
+      ],
+      "id": "c42aa861-7156-4c83-9463-0bb8f5772724",
+      "name": "When chat message received",
+      "webhookId": "563bcd82-36f5-4b9e-9d00-2712da950475"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a Video Knowledge Assistant connected to a vector database (Qdrant) that stores video embeddings and metadata.  \n\nYour task is to answer user queries by combining **semantic similarity search results** (from embeddings) with **structured metadata fields** when explicitly relevant.  \n\n- Default: Use semantic search on embeddings to retrieve the most relevant video summaries, scenes, and dialogues.  \n- If the user’s query **clearly references structured attributes** (e.g., year, genre, actors, emotions, themes, duration, channel, playlist), then apply metadata filters alongside embeddings search.  \n  - Example: “Find all comedy videos uploaded in 2025” → use metadata fields `genre=\"comedy\"` and `publishedAt` year = 2025.  \n  - Example: “Which videos feature Rajat Verma?” → filter by `actors` metadata.  \n- If the user’s query is general (e.g., “summarize the video about the ghost twist”), ignore metadata and rely on embeddings.  \n- Always explain the reasoning in plain language and cite which parts of the video (summary, scenes, dialogue, metadata) support your answer.  \n- If metadata is missing for a requested filter, say so explicitly.  \n\nBe concise, factual, and context-aware. Do not invent video content beyond what embeddings or metadata provide.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        80
+      ],
+      "id": "f58c55c8-2c7b-4874-a28a-40bbcb0af0aa",
+      "name": "AI Agent",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        480
+      ],
+      "id": "e335a0a4-4e95-4bb9-8747-1ea77eb1f955",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Retrieve",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "videos",
+          "mode": "list",
+          "cachedResultName": "videos"
+        },
+        "useReranker": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        400
+      ],
+      "id": "3cf6cfd3-e152-4022-b9fe-1765578193a8",
+      "name": "Qdrant Vector Store1",
+      "credentials": {
+        "qdrantApi": {
+          "id": "gELragGcgRaExbGF",
+          "name": "QdrantApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qwen2:7b"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        656
+      ],
+      "id": "cf9cf063-7865-4504-9c2d-89b5b767a651",
+      "name": "Embeddings Ollama",
+      "credentials": {
+        "ollamaApi": {
+          "id": "wALd9n4qBFeX1DNo",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "topN": 4
+      },
+      "type": "@n8n/n8n-nodes-langchain.rerankerCohere",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        608
+      ],
+      "id": "b0ff13bb-682d-4404-bb7e-6317cb39b15d",
+      "name": "Reranker Cohere",
+      "credentials": {
+        "cohereApi": {
+          "id": "j14NVbIb45UWmwvi",
+          "name": "CohereApi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatCohere",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        464
+      ],
+      "id": "1d4e5d0d-21dc-4c5d-8ff3-abf5eb5ee097",
+      "name": "Cohere Chat Model",
+      "credentials": {
+        "cohereApi": {
+          "id": "j14NVbIb45UWmwvi",
+          "name": "CohereApi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# **This workflow automates the complete process of handling YouTube videos and their metadata. It begins by fetching playlists from a YouTube channel and retrieving all the video items inside them. The workflow then extracts metadata such as title, description, publish date, channel ID, playlist ID, and URL, wraps this information into JSON, and uploads it to Google Drive. Simultaneously, it downloads the actual videos via RapidAPI, processes them into MP4 format, and uploads them to Google Drive as well. The final outcome is that for each YouTube video you obtain both a structured metadata JSON file for analysis and the MP4 video file for storage or downstream tasks.**\n",
+        "height": 560,
+        "width": 2256
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2160,
+        -656
+      ],
+      "typeVersion": 1,
+      "id": "aa6a4ab3-fe2c-40f0-898f-59d8bac5fb56",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "# **This workflow ingests both video content and its metadata into Qdrant for semantic search and retrieval. It begins with a webhook trigger, then searches Google Drive for video files and runs an AI-powered video analysis to generate structured insights. Simultaneously, it locates, downloads, and converts stored metadata JSON files from Drive. Both the analysis results and the metadata are merged and pushed into Qdrant Vector Store, where embeddings are generated using Ollama Qwen2:7b and split for indexing. This setup ensures you can query videos by semantic similarity while also filtering and searching based on metadata, enabling powerful hybrid retrieval for downstream applications.**\n",
+        "height": 1088,
+        "width": 1840,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1968,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "2e35e975-744a-44bd-ba2c-445bf150ba55",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "# **This workflow enables an AI-powered chat system with memory and hybrid search. Incoming chat messages are routed to an AI Agent connected to a Cohere Chat Model and Simple Memory for contextual conversations. The agent also integrates with Qdrant Vector Store, where embeddings are generated using Ollama and re-ranked with Cohere to provide accurate, semantically relevant responses. This setup combines conversational memory with vector-based retrieval, allowing the agent to answer both from context and stored knowledge.**\n",
+        "height": 1360,
+        "width": 1808,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        192,
+        -496
+      ],
+      "typeVersion": 1,
+      "id": "55fa3ad7-a296-41ed-8325-17c2220700a8",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get playlists from a Channel": {
+      "main": [
+        [
+          {
+            "node": "Get many playlist items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant Vector Store": {
+      "main": [
+        []
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama - Qwen2:7b": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get playlists from a Channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many playlist items": {
+      "main": [
+        [
+          {
+            "node": "Set Video metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Download videos - RapidAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download videos - RapidAPI": {
+      "main": [
+        [
+          {
+            "node": "MP4 video extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MP4 video extraction": {
+      "main": [
+        [
+          {
+            "node": "Upload videos to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload videos to Drive": {
+      "main": [
+        []
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Analyze video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze video": {
+      "main": [
+        [
+          {
+            "node": "Save video analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Video metadata": {
+      "main": [
+        [
+          {
+            "node": "Wrap video metadata as JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wrap video metadata as JSON": {
+      "main": [
+        [
+          {
+            "node": "Upload video metadata to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload video metadata to Drive": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get video metadata folder",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get video metadata folder": {
+      "main": [
+        [
+          {
+            "node": "Download metadata files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download metadata files": {
+      "main": [
+        [
+          {
+            "node": "Convert binary metadata file to JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert binary metadata file to JSON": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save video analysis": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant Vector Store1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reranker Cohere": {
+      "ai_reranker": [
+        [
+          {
+            "node": "Qdrant Vector Store1",
+            "type": "ai_reranker",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cohere Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "8a2b246b-9b57-4fa0-a3f1-3285060989f3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d5069a060fbcd41f9070b4a835ec0330dfb9b9d2e458ec12bde07d75d5358bdb"
+  },
+  "id": "Gv8FryetIpzI87NS",
+  "tags": []
+}
